@@ -18,12 +18,14 @@ def set_port(port):
 #______________________________________________________________________________
 def trig_on():
   command = chr(0x0)+chr(0x0)+chr(0x0)+chr(0x82)
+  #When you use hbxx independent daq, you have to select bellow one.
   # command = chr(0x1)+chr(0x0)+chr(0x0)+chr(0x82)
   SocketTools.tcp_send(g_host, g_port, command)
 
 #______________________________________________________________________________
 def trig_off():
   command = chr(0x1)+chr(0x0)+chr(0x0)+chr(0x82)
+  #When you use hbxx independent daq, you have to select bellow one.
   # command = chr(0x0)+chr(0x0)+chr(0x0)+chr(0x82)
   SocketTools.tcp_send(g_host, g_port, command)
 
