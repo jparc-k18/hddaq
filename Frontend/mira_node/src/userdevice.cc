@@ -23,7 +23,7 @@
 #include<cstring>
 
 #include "control_impl.hh"
-#include "peek_poke.hh"
+#include "socket_helper.hh"
 #include "Map.hh"
 #include "my_endian.h"
 
