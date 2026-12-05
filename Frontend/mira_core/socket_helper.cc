@@ -125,7 +125,7 @@ std::vector<uint8_t> sendcom(const char* ip, const uint16_t& port,const uint32_t
   std::vector<uint8_t> sendbuf;
   sendbuf.resize(comlen);
   //  uint32_t com_big = htonl(com);
-
+  //  std::cout<<"payload = "<<payload<<std::endl;
   if(payload.size()>0){
     std::memcpy(sendbuf.data(), &com, 4);
     std::memcpy(sendbuf.data()+4,payload.data(),payload.size());

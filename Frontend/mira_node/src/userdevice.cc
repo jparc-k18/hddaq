@@ -11,6 +11,7 @@
 #include<bitset>
 #include<cstdio>
 #include<cstdlib>
+#include<cstdint>
 #include<unistd.h>
 #include<arpa/inet.h>
 #include<sys/types.h>
@@ -42,6 +43,9 @@ namespace
   static const int max_n_word    = n_header+2*16*64 + 64*2;
   static const int max_data_size = sizeof(unsigned int)*max_n_word;
 
+  static const uint32_t RDENA = 0x0001;
+  static const int cRDENA = __builtin_popcount(RDENA);
+  
   std::string module_num;
   int sock_com  = 0;
   int sock_data = 0;
@@ -122,9 +126,9 @@ namespace
     struct sockaddr_in CLIENT_ADDR;
     socklen_t len = sizeof(CLIENT_ADDR);
     sock_data = accept(sock,(struct sockaddr*)&CLIENT_ADDR,&len);
-    // std::cout<<"!!!!!!!!!!!!!!!!!!!!!!!!"<<std::endl;
-    // std::cout<<"!        accept        !"<<std::endl;
-    // std::cout<<"!!!!!!!!!!!!!!!!!!!!!!!!"<<std::endl;
+    std::cout<<"!!!!!!!!!!!!!!!!!!!!!!!!"<<std::endl;
+    std::cout<<"!        accept        !"<<std::endl;
+    std::cout<<"!!!!!!!!!!!!!!!!!!!!!!!!"<<std::endl;
     accepted = true;
     return;
   }
@@ -164,7 +168,8 @@ namespace
     uint32_t header = Endian::getLittleEndian32(headerBuf);
     bool isHeader = false;
     //    std::cout<<"header : 0x"<<std::hex<<header<<std::endl;
-    if(header == 7) isHeader = true; //efn=7
+    //    if(header == 7) isHeader = true; //efn=7
+    if(header == 12) isHeader = true; //efn=12
     if(isHeader){
       std::string err;
       std::vector<uint8_t> sendbuf;
@@ -193,31 +198,49 @@ namespace
     //    std::cout<<"recieve header start clear "<<std::endl;
     uint32_t header = Endian::getLittleEndian32(headerbuf);
     uint32_t cid = (header >> 22) & 0x3f;
+
     bool isHeader = false;
     //    std::cout<<"header : 0x"<<std::hex<<header<<std::endl;
     if(cid == 6) isHeader = true;
-    if(!isHeader) {
+
+    if(isHeader) {
+     ///cid = 6 : event start
       printf("    %08X\n", header);
-      uint8_t nullheaderbuf[8];
-      if(receiveNByte(nullheaderbuf, 8) < 0) {     
+      uint8_t nullheaderbuf[16]; /// want to skip 4 words(32bit)
+      if(receiveNByte(nullheaderbuf, 16) < 0) {     
 	throw std::runtime_error("Receive null header failed");
       }
-      throw std::runtime_error("Frame Error or event start");
+      std::cout<<"event start"<<std::endl;
+    } else {
+     ///cid = 0 or else : header or fram error
+      printf("    %08X\n", header);
+      throw std::runtime_error("Frame Error or RIBF header");      
     }
+
     return header;
   }
 
-  std::vector<uint8_t>
+  std::vector<std::array<uint8_t,4>>
   receiveSecondHeader()
   {
     std::vector<uint8_t> headerBuf;
-    static const unsigned int buflen = 7*4;
+    static const unsigned int buflen = 3*4;
     headerBuf.resize(buflen);
     if(receiveNByte(headerBuf.data(), buflen) < 0) {
       std::cout << "Receive second header failed" << std::endl;
       throw std::runtime_error("Receive second header failed");
     }
-    return headerBuf; 
+
+    
+    if (headerBuf.size() % sizeof(uint32_t) != 0) {
+      throw std::runtime_error("headerBuf cannot be divided by 4");
+    }
+    std::vector<std::array<uint8_t, 4>> headerWords(headerBuf.size() / 4);
+
+    for (std::size_t i = 0; i < headerWords.size(); ++i) {
+      std::copy_n(headerBuf.begin() + i * 4, 4, headerWords[i].begin());
+    }
+    return headerWords; 
   }
   
   //_________________________________________________________________________
@@ -263,7 +286,7 @@ open_device( NodeProp& nodeprop )
   while(true){
     try{
       std::cout<<"init start"<<std::endl;
-      fpwrite(ip,0,0,"rdena",0x0001);
+      fpwrite(ip,0,0,"rdena",RDENA);
       for(int i = 0; i<12; i++){
 	fpwrite(ip,0,i,"dellen",0xff06);
 	csrwrite(ip,0,i,"inv",0);
@@ -319,7 +342,7 @@ init_device( NodeProp& nodeprop )
   switch(g_daq_mode){
   case DM_NORMAL:
     {
-      fpwrite(ip,0,0,"rdena",0x0001);
+      fpwrite(ip,0,0,"rdena",RDENA);
       for(int i = 0; i<12; i++){
 	fpwrite(ip,0,i,"dellen",0xff06);
 	csrwrite(ip,0,i,"inv",0x0);
@@ -367,7 +390,7 @@ init_device( NodeProp& nodeprop )
       
       try{
 	std::vector<uint8_t> buf = sendcom(ip,ESCOMPORT,ES_GET_CONFIG,"");
-	//	std::cout<<"get config"<<std::endl;
+	// std::cout<<"get config"<<std::endl;
 	Resp428 resp = unpack_resp(buf,buf.size());
 
 	// std::cout<<"erhost before = "<<resp.erhost.data()<<std::endl;
@@ -398,7 +421,7 @@ init_device( NodeProp& nodeprop )
 	//   std::cout<<std::hex<<static_cast<int>(i)<<".";
 	// }
 	// std::cout<<std::endl;
-	std::vector<uint8_t> runstatbuf = sendcom(ip,ESCOMPORT,ES_GET_RUNSTAT,"");
+	// std::vector<uint8_t> runstatbuf = sendcom(ip,ESCOMPORT,ES_GET_RUNSTAT,"");
 	// std::cout<<"runstat  = ";
 	// for(auto i : runstatbuf){
 	//   std::cout<<std::hex<<static_cast<int>(i)<<".";
@@ -415,7 +438,7 @@ init_device( NodeProp& nodeprop )
 	//   ::usleep(1000000);
 	// }
 	fpwrite(ip,0,0,"trigsrc",0x00000010); // trig selctor   
-	//	std::cout<<"daq com is finished"<<std::endl;
+	std::cout<<"daq com is finished"<<std::endl;
       }catch(std::exception &e){
 	send_error_message(e.what());
 	std::cout<<"DAQ COMAND error : "<<e.what()<<std::endl;
@@ -468,8 +491,16 @@ finalize_device( NodeProp& nodeprop )
 {
   // const std::string& nick_name(nodeprop.getNickName());
   // const std::string& func_name(nick_name+" [::"+__func__+"()]");
-
+  
   sendcom(ip,ESCOMPORT,ES_RUN_STOP,"");
+
+  /////clean up/////
+  int* trush;
+  size_t receivedDataLength = receiveData(reinterpret_cast<uint8_t*>(trush),
+					  static_cast<size_t>(4096));
+  
+  std::cout<<"clean up complete (otukare)"<<std::endl;
+  //////////////////
   
   int ret_com = -10;
   int ret_data = -10;
@@ -479,6 +510,7 @@ finalize_device( NodeProp& nodeprop )
   if(sock_data >= 0) {
     ret_data = close(sock_data);
   }
+
   std::cout << "finalize_device() [com]" << ret_com << std::endl;
   std::cout << "finalize_device() [data]" << ret_data<< std::endl;
 
@@ -537,23 +569,34 @@ read_device( NodeProp& nodeprop, unsigned int* data, int& len )
     {
       try {
 	std::cout<<func_name<<" : recv start"<<std::endl;
-        uint32_t header = receiveHeader();
-	uint32_t dataSize = (header & 0x3fffff)*2 - 4*8;
-	std::cout<<"First Header clear"<<std::endl;
 
-	std::vector<uint8_t> secondheader = receiveSecondHeader();
-        uint8_t spillNumber = 0x0000; // now null	
-	uint8_t eventNumber = secondheader[7];
-	uint32_t ch = secondheader[23] & 0x3f; // det selct
+        uint32_t header = receiveHeader();
 	std::cout<<"First Header clear"<<std::endl;
-	
-        Endian::setLittleEndian32(data, 0x4152494d);
-        data++;
+	uint32_t dataSizeall = header & 0x1ffff;
+	uint8_t spillNumber = 0x0000; // now null	
+	uint8_t eventNumber = 0x0000; // now null
+
+	Endian::setLittleEndian32(data, 0x41544144);
+        data++;	
+        Endian::setLittleEndian32(data, dataSizeall);
+        data++;	
+        Endian::setLittleEndian32(data, 0x00000000);
+        data++;	
         Endian::setLittleEndian32(data, spillNumber << 3 | eventNumber);
         data++;
-	Endian::setLittleEndian32(data, dataSize);
+
+
+	std::vector<std::array<uint8_t,4>> secondheader = receiveSecondHeader();
+	uint32_t dataSize = (Endian::getLittleEndian32(secondheader[0].data()) & 0x1ffff)*2 - 4*3 ; // byte only WF inf = 0x1000
+	uint32_t ch = (Endian::getLittleEndian32(secondheader[1].data()) >> 8 ) & 0x3f;
+	
+	std::cout<<"Second Header clear"<<std::endl;
+
+        Endian::setLittleEndian32(data, 0x4152494d);
         data++;
 	Endian::setLittleEndian32(data, ch);
+        data++;
+	Endian::setLittleEndian32(data, dataSize);
         data++;
 	
         size_t receivedDataLength = receiveData(reinterpret_cast<uint8_t*>(data),
@@ -562,7 +605,32 @@ read_device( NodeProp& nodeprop, unsigned int* data, int& len )
 	  std::cerr << "receiveData failed" << std::endl;
 	  return -1;
         }
-        len = dataSize + 3;
+        len = dataSize/4 + 7;
+
+	for(int i=1; i<cRDENA; ++i) {
+	  secondheader = receiveSecondHeader();
+	  dataSize = (Endian::getLittleEndian32(secondheader[0].data()) & 0x1ffff)*2 - 4*3 ; // byte only WF inf = 0x1000
+	  ch = (Endian::getLittleEndian32(secondheader[1].data()) >> 8 ) & 0x3f;
+	  
+	  std::cout<<"Second Header clear"<<std::endl;
+	  
+	  Endian::setLittleEndian32(data, 0x4152494d);
+	  data++;
+	  Endian::setLittleEndian32(data, ch);
+	  data++;
+	  Endian::setLittleEndian32(data, dataSize);
+	  data++;
+	  
+	  receivedDataLength = receiveData(reinterpret_cast<uint8_t*>(data),
+						  static_cast<size_t>(dataSize));
+	  if(receivedDataLength != dataSize) {
+	    std::cerr << "receiveData failed" << std::endl;
+	    return -1;
+	  }
+	  len += dataSize/4 + 3;
+	  
+	}
+	
         return 1;
       }catch(std::exception &e) {
         std::cout << e.what() << std::endl;

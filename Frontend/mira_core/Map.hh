@@ -6,7 +6,8 @@
 //PORT MAP
 const uint16_t BABIMOPORT = 17518; //shell com port
 const uint16_t ERRCVPORT = 17601; // data port
-const uint16_t ESCOMPORT = 17658; // data aq com 17651 + efn
+//const uint16_t ESCOMPORT = 17658; // data aq com 17651 + efn=7
+const uint16_t ESCOMPORT = 17663; // data aq com 17651 + efn=12
 
 // FPGA local register address
 const uint32_t addr_mode = 0x43c0020c;
