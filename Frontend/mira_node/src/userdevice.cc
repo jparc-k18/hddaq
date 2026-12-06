@@ -49,6 +49,7 @@ namespace
   std::string module_num;
   int sock_com  = 0;
   int sock_data = 0;
+  int sock_conn = 0;
   bool accept_ready = false;
   bool accepted = false;
   std::mutex mtx;
@@ -358,7 +359,7 @@ init_device( NodeProp& nodeprop )
       }
       fpwrite(ip,0,0,"monitor",0x1);
       pgaconfig(ip,10);
-      int sock_conn = 0;
+
       ////////////////making server socket and witing connection
     
       if(0 > (sock_conn = BindSocket(ERRCVPORT))){
@@ -502,20 +503,26 @@ finalize_device( NodeProp& nodeprop )
     uint32_t header = receiveHeader();
     std::vector<std::array<uint8_t,4>> secondheader = receiveSecondHeader();
     uint32_t dataSize = (Endian::getLittleEndian32(secondheader[0].data()) & 0x1ffff)*2 - 4*3 ; // byte only WF inf = 0x1000
-    size_t receivedDataLength = receiveData(reinterpret_cast<uint8_t*>(trush),
-					    static_cast<size_t>(dataSize));	    
+    // size_t receivedDataLength = receiveData(reinterpret_cast<uint8_t*>(trush),
+    // 					    static_cast<size_t>(dataSize));
+    
   }catch(...){
     std::cout << "clean up" << std::endl;
   }
-  // }
   
-  usleep(2000000);  
+  usleep(5000000);  
   size_t ret_data = -1;
+  size_t ret_conn = -1;
   if(sock_data >= 0) {
     ret_data = close(sock_data);
   }
 
+  if(sock_conn >= 0) {
+    ret_conn = close(sock_conn);
+  }
+
   std::cout << "finalize_device() [data]" << ret_data<< std::endl;
+  std::cout << "finalize_device() [conn]" << ret_conn<< std::endl;
   //  usleep(10000000);
   return;
 }
