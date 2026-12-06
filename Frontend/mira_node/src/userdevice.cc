@@ -495,25 +495,28 @@ finalize_device( NodeProp& nodeprop )
   sendcom(ip,ESCOMPORT,ES_RUN_STOP,"");
 
   /////clean up/////
-  int* trush;
-  size_t receivedDataLength = receiveData(reinterpret_cast<uint8_t*>(trush),
-					  static_cast<size_t>(4096));
-  
-  std::cout<<"clean up complete (otukare)"<<std::endl;
-  //////////////////
-  
-  int ret_com = -10;
-  int ret_data = -10;
-  if(sock_com >= 0) {
-    ret_com = close(sock_com);
+
+  //  while(true){
+  unsigned int* trush;
+  try{
+    uint32_t header = receiveHeader();
+    std::vector<std::array<uint8_t,4>> secondheader = receiveSecondHeader();
+    uint32_t dataSize = (Endian::getLittleEndian32(secondheader[0].data()) & 0x1ffff)*2 - 4*3 ; // byte only WF inf = 0x1000
+    size_t receivedDataLength = receiveData(reinterpret_cast<uint8_t*>(trush),
+					    static_cast<size_t>(dataSize));	    
+  }catch(...){
+    std::cout << "clean up" << std::endl;
   }
+  // }
+  
+  usleep(2000000);  
+  size_t ret_data = -1;
   if(sock_data >= 0) {
     ret_data = close(sock_data);
   }
 
-  std::cout << "finalize_device() [com]" << ret_com << std::endl;
   std::cout << "finalize_device() [data]" << ret_data<< std::endl;
-
+  //  usleep(10000000);
   return;
 }
 
