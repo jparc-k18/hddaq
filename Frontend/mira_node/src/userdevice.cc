@@ -43,7 +43,7 @@ namespace
   static const int max_n_word    = n_header+2*16*64 + 64*2;
   static const int max_data_size = sizeof(unsigned int)*max_n_word;
 
-  static const uint32_t RDENA = 0x0001;
+  static const uint32_t RDENA = 0x0003;
   static const int cRDENA = __builtin_popcount(RDENA);
   
   std::string module_num;
@@ -311,6 +311,7 @@ open_device( NodeProp& nodeprop )
     }
   }
 
+  std::cout<<"Num of ch = "<<cRDENA<<std::endl;
   //  getchar();
 
   
@@ -595,10 +596,9 @@ read_device( NodeProp& nodeprop, unsigned int* data, int& len )
         Endian::setLittleEndian32(data, spillNumber << 3 | eventNumber);
         data++;
 
-
 	std::vector<std::array<uint8_t,4>> secondheader = receiveSecondHeader();
 	uint32_t dataSize = (Endian::getLittleEndian32(secondheader[0].data()) & 0x1ffff)*2 - 4*3 ; // byte only WF inf = 0x1000
-	uint32_t ch = (Endian::getLittleEndian32(secondheader[1].data()) >> 8 ) & 0x3f;
+	uint32_t ch = (Endian::getLittleEndian32(secondheader[2].data()) >> 8 ) & 0x3f;
 	
 	std::cout<<"Second Header clear"<<std::endl;
 
@@ -615,15 +615,15 @@ read_device( NodeProp& nodeprop, unsigned int* data, int& len )
 	  std::cerr << "receiveData failed" << std::endl;
 	  return -1;
         }
-        len = dataSize/4 + 7;
 
+	data += dataSize/4;
+        len = dataSize/4 + 7;
+	
 	for(int i=1; i<cRDENA; ++i) {
 	  secondheader = receiveSecondHeader();
 	  dataSize = (Endian::getLittleEndian32(secondheader[0].data()) & 0x1ffff)*2 - 4*3 ; // byte only WF inf = 0x1000
-	  ch = (Endian::getLittleEndian32(secondheader[1].data()) >> 8 ) & 0x3f;
-	  
-	  std::cout<<"Second Header clear"<<std::endl;
-	  
+	  ch = (Endian::getLittleEndian32(secondheader[2].data()) >> 8 ) & 0x3f;
+	  	  
 	  Endian::setLittleEndian32(data, 0x4152494d);
 	  data++;
 	  Endian::setLittleEndian32(data, ch);
