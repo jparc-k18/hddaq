@@ -43,7 +43,7 @@ namespace
   static const int max_n_word    = n_header+2*16*64 + 64*2;
   static const int max_data_size = sizeof(unsigned int)*max_n_word;
 
-  static const uint32_t RDENA = 0x0003;
+  static const uint32_t RDENA = 0x0001;
   static const int cRDENA = __builtin_popcount(RDENA);
   
   std::string module_num;
@@ -289,17 +289,24 @@ open_device( NodeProp& nodeprop )
       std::cout<<"init start"<<std::endl;
       fpwrite(ip,0,0,"rdena",RDENA);
       for(int i = 0; i<12; i++){
-	fpwrite(ip,0,i,"dellen",0xff06);
-	csrwrite(ip,0,i,"inv",0);
+	fpwrite(ip,0,i,"dellen",0x2006);
+	
+	csrwrite(ip,0,i,"misc",0x04);
 	csrwrite(ip,0,i,"fastdiff",127);
-	csrwrite(ip,0,i,"fastgain",0);
-	csrwrite(ip,0,i,"stretch",255);
+	csrwrite(ip,0,i,"stretch",10);
+	csrwrite(ip,0,i,"bleeder",0);
 	csrwrite(ip,0,i,"thresh",100);
 	csrwrite(ip,0,i,"trapezflat",63);
-	csrwrite(ip,0,i,"trapezrise",255);
-	csrwrite(ip,0,i,"trapezgain",0);
+	csrwrite(ip,0,i,"trapezrise",127);
+	csrwrite(ip,0,i,"trapezscale",7);	
+	csrwrite(ip,0,i,"decimation",1);
+	csrwrite(ip,0,i,"trapezdelay",20);
+	csrwrite(ip,0,i,"monitorsw",0);
 	csrwrite(ip,0,i,"tau",1000);
-	csrwrite(ip,0,i,"blrhpd",0);
+	csrwrite(ip,0,i,"blrspeed",10000);
+	csrwrite(ip,0,i,"blrwait",255);
+	csrwrite(ip,0,i,"random",0);
+	csrwrite(ip,0,i,"dsfactor",0);
 
 	fpwrite(ip,0,i,"monitor",1);
 	pgaconfig(ip,10);
@@ -346,17 +353,26 @@ init_device( NodeProp& nodeprop )
     {
       fpwrite(ip,0,0,"rdena",RDENA);
       for(int i = 0; i<12; i++){
-	fpwrite(ip,0,i,"dellen",0xff06);
-	csrwrite(ip,0,i,"inv",0x0);
-	csrwrite(ip,0,i,"fastdiff",0x7f);
-	csrwrite(ip,0,i,"fastgain",0x0);
-	csrwrite(ip,0,i,"stretch",0xff);
-	csrwrite(ip,0,i,"thresh",0x64);
-	csrwrite(ip,0,i,"trapezflat",0x3f);
-	csrwrite(ip,0,i,"trapezrise",0xff);
-	csrwrite(ip,0,i,"trapezgain",0x0);
-	csrwrite(ip,0,i,"tau",0x3e8);
-	csrwrite(ip,0,i,"blrhpd",0x0);
+	fpwrite(ip,0,i,"dellen",0x2006); 
+
+	csrwrite(ip,0,i,"misc",0x04);
+	csrwrite(ip,0,i,"fastdiff",127);
+	csrwrite(ip,0,i,"stretch",10);
+	csrwrite(ip,0,i,"bleeder",0);
+	csrwrite(ip,0,i,"thresh",100);
+	csrwrite(ip,0,i,"trapezflat",63);
+	csrwrite(ip,0,i,"trapezrise",127);
+	csrwrite(ip,0,i,"trapezscale",7);	
+	csrwrite(ip,0,i,"decimation",1);
+	csrwrite(ip,0,i,"trapezdelay",20);
+	csrwrite(ip,0,i,"monitorsw",0);
+	csrwrite(ip,0,i,"tau",1000);
+	csrwrite(ip,0,i,"blrspeed",10000);
+	csrwrite(ip,0,i,"blrwait",255);
+	csrwrite(ip,0,i,"random",0);
+	csrwrite(ip,0,i,"dsfactor",0);
+
+
       }
       fpwrite(ip,0,0,"monitor",0x1);
       pgaconfig(ip,10);
@@ -463,17 +479,24 @@ init_device( NodeProp& nodeprop )
     {
       fpwrite(ip,0,0,"rdena",0x0001);
       for(int i = 0; i<12; i++){
-	fpwrite(ip,0,i,"dellen",0xff06);
-	csrwrite(ip,0,i,"inv",0);
-	csrwrite(ip,0,i,"fastdff",127);
-	csrwrite(ip,0,i,"fastgain",0);
-	csrwrite(ip,0,i,"stretch",255);
+	fpwrite(ip,0,i,"dellen",0x1006);
+
+	csrwrite(ip,0,i,"misc",0x04);
+	csrwrite(ip,0,i,"fastdiff",127);
+	csrwrite(ip,0,i,"stretch",10);
+	csrwrite(ip,0,i,"bleeder",0);
 	csrwrite(ip,0,i,"thresh",100);
 	csrwrite(ip,0,i,"trapezflat",63);
-	csrwrite(ip,0,i,"trapezrise",255);
-	csrwrite(ip,0,i,"trapezgain",0);
+	csrwrite(ip,0,i,"trapezrise",127);
+	csrwrite(ip,0,i,"trapezscale",7);	
+	csrwrite(ip,0,i,"decimation",1);
+	csrwrite(ip,0,i,"trapezdelay",20);
+	csrwrite(ip,0,i,"monitorsw",0);
 	csrwrite(ip,0,i,"tau",1000);
-	csrwrite(ip,0,i,"blrhpd",0);
+	csrwrite(ip,0,i,"blrspeed",10000);
+	csrwrite(ip,0,i,"blrwait",255);
+	csrwrite(ip,0,i,"random",0);
+	csrwrite(ip,0,i,"dsfactor",0);
 
 	fpwrite(ip,0,i,"monitor",1);
 	pgaconfig(ip,10);

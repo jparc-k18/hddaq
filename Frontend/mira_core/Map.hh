@@ -19,9 +19,10 @@ const uint32_t addr_csrwrite = 0x43c00224;
 
 //csrwrite pname to csraddr
 enum pname2csraddr{
-  i_inv,      i_thresh,     i_stretch,    i_fastgain,
-  i_fastdiff, i_trapezgain, i_trapezrise, i_trapezflat,
-  i_tau,      i_blrhpd  
+  i_misc,  i_thresh,     i_stretch,    i_bleeder,
+  i_fastdiff, i_trapezscale, i_trapezrise, i_trapezflat,
+  i_decimation,      i_trapezdelay, i_monitorsw, i_tau,
+  i_blrspeed, i_blrwait, i_random, i_dsfactor
 };
 
 const uint32_t ES_SET_CONFIG   = 1;
@@ -39,16 +40,22 @@ const uint32_t ES_QUIT         = 99;
 
 
 static const std::unordered_map<std::string, uint32_t> pname2csraddrTable = {
-  {"inv", 0},
+  {"misc", 0},
   {"thresh", 1},
   {"stretch", 2},
-  {"fastgain", 3},
+  {"bleeder", 3},
   {"fastdiff", 4},
-  {"trapezgain", 5},
+  {"trapezscale", 5},
   {"trapezrise", 6},
   {"trapezflat", 7},
-  {"tau", 8},
-  {"blrhpd", 9}
+  {"decimation", 8},
+  {"trapezdelay", 9},
+  {"monitorsw", 10},
+  {"tau", 11},
+  {"blrspeed", 12},
+  {"blrwait", 13},
+  {"random", 14},
+  {"dsfactor", 15}
 };
 //EXEC command
 const uint32_t MON_PEXEC = 15;
